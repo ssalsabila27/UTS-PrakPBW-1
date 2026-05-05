@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Login – PicSal TodoApp</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh; display: flex;
+      font-family: 'DM Sans', sans-serif; overflow: hidden;
+    }
+
+    /* ── LEFT PANEL ── */
+    .left {
+      width: 46%;
+      background: linear-gradient(160deg, #2a1f14 0%, #3d2c1e 60%, #1a1208 100%);
+      display: flex; flex-direction: column;
+      padding: 44px 52px; position: relative; overflow: hidden;
+    }
+
+    /* dot grid decoration */
+    .left::after {
+      content: '';
+      position: absolute; bottom: 120px; right: 52px;
+      width: 120px; height: 100px;
+      background-image: radial-gradient(circle, rgba(200,149,108,.45) 1.5px, transparent 1.5px);
+      background-size: 14px 14px;
+    }
+
+    /* glow blob */
+    .left::before {
+      content: '';
+      position: absolute; bottom: -60px; left: -60px;
+      width: 320px; height: 320px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(120,70,30,.4), transparent 70%);
+    }
+
+    .left-logo {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.5rem; color: #fff; z-index: 1;
+    }
+    .left-logo span { color: #c8956c; }
+
+    .left-body { margin-top: auto; margin-bottom: auto; z-index: 1; }
+
+    .left-headline {
+      font-family: 'Playfair Display', serif;
+      font-size: 3rem; line-height: 1.15; color: #fff;
+      margin-bottom: 20px;
+    }
+    .left-headline em { color: #c8956c; font-style: normal; }
+
+    .left-desc {
+      font-size: .95rem; color: rgba(255,255,255,.5);
+      line-height: 1.7; max-width: 320px;
+    }
+
+    /* stats row */
+    .stats {
+      display: flex; gap: 36px; z-index: 1; margin-top: 52px;
+    }
+    .stat-num {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.6rem; color: #c8956c;
+    }
+    .stat-lbl {
+      font-size: .68rem; text-transform: uppercase;
+      letter-spacing: .1em; color: rgba(255,255,255,.35);
+      margin-top: 2px;
+    }
+
+    /* ── RIGHT PANEL ── */
+    .right {
+      flex: 1; background: #f0ebe1;
+      display: flex; align-items: center; justify-content: center;
+      padding: 40px;
+    }
+
+    .card {
+      background: #fff; border-radius: 24px;
+      padding: 52px 48px; width: 100%; max-width: 460px;
+      box-shadow: 0 12px 48px rgba(0,0,0,.08);
+    }
+
+    .card-app-name {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.25rem; color: #2a1f14; margin-bottom: 20px;
+    }
+    .card-app-name span { color: #c8956c; }
+
+    .card-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 2rem; color: #1a1208; margin-bottom: 6px;
+    }
+    .card-sub { font-size: .88rem; color: #8c7b6e; margin-bottom: 36px; }
+
+    .field-label {
+      display: block; font-size: .72rem; font-weight: 500;
+      text-transform: uppercase; letter-spacing: .1em;
+      color: #8c7b6e; margin-bottom: 8px;
+    }
+    .field-wrap { margin-bottom: 20px; }
+
+    input {
+      width: 100%; padding: 14px 18px;
+      border: 1.5px solid #e5ddd5; border-radius: 12px;
+      font-family: 'DM Sans', sans-serif; font-size: .95rem;
+      color: #333; background: #faf8f4; outline: none;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    input:focus {
+      border-color: #c8956c;
+      box-shadow: 0 0 0 3px rgba(200,149,108,.13);
+    }
+    input::placeholder { color: #c2b5a8; }
+
+    .forgot { display: block; text-align: right; margin-top: 8px; font-size: .82rem; color: #c8956c; text-decoration: none; }
+    .forgot:hover { text-decoration: underline; }
+
+    .btn-login {
+      width: 100%; padding: 15px;
+      background: #c8956c; color: #fff; border: none;
+      border-radius: 12px; font-family: 'DM Sans', sans-serif;
+      font-size: 1rem; font-weight: 600; cursor: pointer;
+      margin-top: 8px; letter-spacing: .03em;
+      transition: background .2s, transform .15s, box-shadow .2s;
+      box-shadow: 0 6px 20px rgba(200,149,108,.3);
+    }
+    .btn-login:hover { background: #a87550; transform: translateY(-1px); box-shadow: 0 10px 28px rgba(200,149,108,.4); }
+    .btn-login:active { transform: translateY(0); }
+
+    .divider {
+      display: flex; align-items: center; gap: 12px;
+      margin: 24px 0; color: #b8aea5; font-size: .82rem;
+    }
+    .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: #e8e0d8; }
+
+    .register-note { text-align: center; font-size: .85rem; color: #8c7b6e; }
+    .register-note a { color: #c8956c; font-weight: 500; text-decoration: none; }
+    .register-note a:hover { text-decoration: underline; }
+
+    /* promo strip */
+    .promo {
+      margin-top: 24px; padding: 14px 16px;
+      background: #fdf6ee; border-left: 3px solid #c8956c;
+      border-radius: 10px; font-size: .81rem;
+      color: #7a6a5e; line-height: 1.6;
+    }
+    .promo strong { color: #a87550; }
+
+  </style>
+</head>
+<body>
+
+  <!-- LEFT -->
+  <div class="left">
+    <div class="left-logo">PicSal<span>App</span></div>
+
+    <div class="left-body">
+      <div class="left-headline">Kelola tugas<br>dengan <em>lebih mudah</em></div>
+      <p class="left-desc">Catat, atur, dan selesaikan semua tugasmu dalam satu tempat yang rapi dan simpel.</p>
+    </div>
+
+    <div class="stats">
+      <div>
+        <div class="stat-num">120+</div>
+        <div class="stat-lbl">Pengguna Aktif</div>
+      </div>
+      <div>
+        <div class="stat-num">4.8★</div>
+        <div class="stat-lbl">Rating Kepuasan</div>
+      </div>
+      <div>
+        <div class="stat-num">∞</div>
+        <div class="stat-lbl">Tugas Tersimpan</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT -->
+  <div class="right">
+    <div class="card">
+      <div class="card-app-name">PicSal Todo<span>App</span></div>
+      <div class="card-title">Selamat datang 👋</div>
+      <p class="card-sub">Masuk ke akun Anda untuk melanjutkan</p>
+
+      <div class="field-wrap">
+        <label class="field-label">Username</label>
+        <input type="text" id="username" placeholder="Masukkan username"/>
+      </div>
+
+      <div class="field-wrap">
+        <label class="field-label">Password</label>
+        <input type="password" id="password" placeholder="Masukkan password"/>
+        <a href="#" class="forgot">Lupa password?</a>
+      </div>
+
+      <button class="btn-login" onclick="doLogin()">Masuk</button>
+
+      <div class="divider">atau</div>
+
+      <p class="register-note">Belum punya akun? <a href="#">Daftar sekarang</a></p>
+
+      <div class="promo">
+        Ayo organisir tugasmu dengan menggunakan pelayanan kami,
+        dengan <strong>PicSal TodoApp</strong> semuanya lebih teratur ✨
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function doLogin() {
+      const u = document.getElementById('username').value.trim();
+      const p = document.getElementById('password').value;
+      if (!u || !p) { alert('Harap isi username dan password.'); return; }
+      if (u === 'admin' && p === '1234') { window.location.href = 'home.html'; }
+      else { alert('Username atau password salah!'); }
+    }
+    document.getElementById('password').addEventListener('keypress', e => {
+      if (e.key === 'Enter') doLogin();
+    });
+  </script>
+</body>
+</html>

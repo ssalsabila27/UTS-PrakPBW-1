@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Todo App</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --cream: #f0ebe1; --warm: #c8956c; --warm-dark: #a87550;
+      --brown: #2a1f14; --sidebar-w: 270px;
+      --white: #ffffff; --muted: #8c7b6e;
+    }
+    body { min-height: 100vh; background: var(--cream); font-family: 'DM Sans', sans-serif; display: flex; }
+
+    /* ── SIDEBAR ── */
+    .sidebar {
+    width: var(--sidebar-w); background: var(--brown);
+    height: 100vh; display: flex; flex-direction: column;
+    position: fixed; top: 0; left: 0; bottom: 0;
+    padding: 28px 16px; z-index: 10;
+    overflow-y: auto;
+    }
+    .sidebar-logo { font-family: 'Playfair Display', serif; font-size: 1.7rem; color: #fff; margin-bottom: 32px; padding: 0 8px; }
+    .sidebar-logo span { color: var(--warm); }
+
+    .nav-section-label { font-size: .68rem; text-transform: uppercase; letter-spacing: .12em; color: rgba(255,255,255,.35); margin-bottom: 8px; padding: 0 8px; }
+    .nav-btn {
+      width: 100%; padding: 11px 14px; background: transparent; border: none; border-radius: 10px;
+      color: rgba(255,255,255,.65); font-family: 'DM Sans', sans-serif; font-size: .9rem;
+      cursor: pointer; text-align: left; display: flex; align-items: center; gap: 10px;
+      margin-bottom: 4px; transition: background .18s, color .18s;
+    }
+    .nav-btn:hover { background: rgba(255,255,255,.08); color: #fff; }
+    .nav-btn.active { background: var(--warm); color: #fff; font-weight: 500; }
+    .nav-icon { width: 28px; height: 28px; border-radius: 7px; background: rgba(255,255,255,.1); display: flex; align-items: center; justify-content: center; font-size: .9rem; }
+    .nav-btn.active .nav-icon { background: rgba(255,255,255,.2); }
+    .nav-badge { margin-left: auto; background: rgba(255,255,255,.15); border-radius: 20px; padding: 1px 9px; font-size: .75rem; min-width: 22px; text-align: center; }
+    .nav-btn.active .nav-badge { background: rgba(255,255,255,.25); }
+
+    .divider-line { height: 1px; background: rgba(255,255,255,.08); margin: 16px 0; }
+    .priority-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .dot-high { background: #e05c5c; }
+    .dot-med  { background: #e0b84a; }
+    .dot-low  { background: #4caf82; }
+
+    /* Priority legend */
+    .legend-box {
+      background: rgba(255,255,255,.06); border-radius: 10px;
+      padding: 12px 14px; margin-bottom: 4px;
+    }
+    .legend-title { font-size: .7rem; color: rgba(255,255,255,.4); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 10px; }
+    .legend-row { display: flex; align-items: center; gap: 8px; font-size: .78rem; color: rgba(255,255,255,.6); margin-bottom: 6px; }
+    .legend-row:last-child { margin-bottom: 0; }
+
+    .sidebar-footer { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
+    .user-chip { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: rgba(255,255,255,.07); border-radius: 12px; }
+    .avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--warm); display: flex; align-items: center; justify-content: center; font-weight: 700; color: #fff; font-size: .88rem; flex-shrink: 0; }
+    .user-name { color: #fff; font-size: .87rem; }
+    .user-role { color: rgba(255,255,255,.4); font-size: .71rem; }
+    .logout-btn { width: 100%; padding: 10px 14px; background: rgba(255,255,255,.06); border: none; border-radius: 10px; color: rgba(255,255,255,.5); font-family: 'DM Sans', sans-serif; font-size: .87rem; cursor: pointer; text-align: left; display: flex; align-items: center; gap: 8px; transition: background .18s, color .18s; }
+    .logout-btn:hover { background: rgba(220,80,80,.15); color: #e07070; }
+
+    /* ── MAIN ── */
+    .main { margin-left: var(--sidebar-w); flex: 1; padding: 36px 44px; min-height: 100vh; }
+
+    .topbar { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 28px; }
+    .page-title { font-family: 'Playfair Display', serif; font-size: 2.2rem; color: #1a1208; }
+    .page-sub { font-size: .88rem; color: var(--muted); margin-top: 4px; }
+    .date-chip { background: var(--white); border-radius: 10px; padding: 9px 18px; font-size: .82rem; color: var(--muted); box-shadow: 0 2px 8px rgba(0,0,0,.06); white-space: nowrap; }
+
+    /* Stat cards */
+    .stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
+    .stat-card { background: var(--white); border-radius: 16px; padding: 20px 22px; display: flex; align-items: center; gap: 16px; box-shadow: 0 2px 10px rgba(0,0,0,.05); }
+    .stat-icon { width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; flex-shrink: 0; }
+    .icon-total  { background: #fdf0e6; }
+    .icon-done   { background: #eaf7ef; }
+    .icon-pending{ background: #fde8e8; }
+    .stat-num { font-family: 'Playfair Display', serif; font-size: 1.9rem; color: #1a1208; line-height: 1; }
+    .stat-lbl { font-size: .78rem; color: var(--muted); margin-top: 3px; }
+
+    /* Progress */
+    .progress-wrap { background: var(--white); border-radius: 14px; padding: 18px 22px; margin-bottom: 20px; box-shadow: 0 2px 10px rgba(0,0,0,.05); }
+    .progress-top { display: flex; justify-content: space-between; font-size: .82rem; color: var(--muted); margin-bottom: 10px; }
+    .progress-track { height: 9px; background: #ede6dc; border-radius: 99px; overflow: hidden; }
+    .progress-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #b5a060, #4caf82); transition: width .5s ease; }
+
+    /* Add input */
+    .add-card { background: var(--white); border-radius: 14px; padding: 20px 22px; margin-bottom: 20px; box-shadow: 0 2px 10px rgba(0,0,0,.05); }
+    .add-row { display: flex; gap: 10px; align-items: center; }
+    .add-input {
+      flex: 1; padding: 12px 16px; border: 1.5px solid #ece5da;
+      border-radius: 10px; font-family: 'DM Sans', sans-serif;
+      font-size: .93rem; color: #333; background: #faf7f3; outline: none;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    .add-input:focus { border-color: var(--warm); box-shadow: 0 0 0 3px rgba(200,149,108,.13); }
+    .add-input::placeholder { color: #c2b5a8; }
+
+    .deadline-input {
+      padding: 12px 14px; border: 1.5px solid #ece5da; border-radius: 10px;
+      font-family: 'DM Sans', sans-serif; font-size: .88rem;
+      color: #555; background: #faf7f3; outline: none; cursor: pointer;
+      transition: border-color .2s; min-width: 150px;
+    }
+    .deadline-input:focus { border-color: var(--warm); }
+
+    .btn-add {
+      padding: 12px 22px; background: var(--warm); color: #fff;
+      border: none; border-radius: 10px; font-family: 'DM Sans', sans-serif;
+      font-size: .92rem; font-weight: 500; cursor: pointer; white-space: nowrap;
+      transition: background .2s, transform .15s;
+      box-shadow: 0 4px 14px rgba(200,149,108,.3);
+    }
+    .btn-add:hover { background: var(--warm-dark); transform: translateY(-1px); }
+
+    /* Priority preview */
+    .priority-preview {
+      margin-top: 12px; display: none;
+      align-items: center; gap: 10px;
+      padding: 10px 14px; border-radius: 10px; font-size: .83rem;
+    }
+    .priority-preview.show { display: flex; }
+    .preview-high   { background: #fde8e8; color: #c0392b; border: 1px solid #f5c6c6; }
+    .preview-medium { background: #fef6e0; color: #a07830; border: 1px solid #f0dfb0; }
+    .preview-low    { background: #eaf7ef; color: #2e7d5e; border: 1px solid #b8e8cc; }
+
+    /* List section */
+    .list-card { background: var(--white); border-radius: 16px; padding: 22px 24px; box-shadow: 0 2px 10px rgba(0,0,0,.05); }
+    .list-header { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; }
+    .list-title { font-family: 'Playfair Display', serif; font-size: 1.3rem; color: #1a1208; }
+    .count-pill { background: #f0e8de; border-radius: 20px; padding: 2px 11px; font-size: .8rem; color: var(--muted); font-weight: 500; }
+    .filter-group { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+    .filter-btn { padding: 5px 14px; border-radius: 20px; border: 1.5px solid #e5dbd0; background: transparent; font-family: 'DM Sans', sans-serif; font-size: .8rem; color: var(--muted); cursor: pointer; transition: all .18s; }
+    .filter-btn:hover { border-color: var(--warm); color: var(--warm); }
+    .filter-btn.active { background: var(--warm); border-color: var(--warm); color: #fff; }
+    .btn-clear { padding: 5px 14px; border-radius: 20px; border: 1.5px solid #f5c6c6; background: #fde8e8; font-family: 'DM Sans', sans-serif; font-size: .8rem; color: #c0392b; cursor: pointer; transition: all .18s; }
+    .btn-clear:hover { background: #f5b8b8; }
+
+    /* Todo items */
+    .todo-item {
+      display: flex; align-items: center; gap: 14px;
+      padding: 14px 16px; border-radius: 12px; margin-bottom: 8px;
+      background: #fdfaf7; border: 1.5px solid #f0e8de;
+      transition: transform .15s, box-shadow .15s;
+      animation: fadeIn .2s ease;
+    }
+    @keyframes fadeIn { from { opacity:0; transform: translateY(-6px); } to { opacity:1; transform:translateY(0); } }
+    .todo-item:hover { transform: translateY(-2px); box-shadow: 0 4px 16px rgba(0,0,0,.07); }
+    .todo-item.done-item { opacity: .6; }
+
+    .check-btn { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #d6c9bc; background: none; cursor: pointer; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: .75rem; transition: all .18s; }
+    .check-btn:hover { border-color: var(--warm); }
+    .check-btn.checked { background: #4caf82; border-color: #4caf82; color: #fff; }
+
+    .todo-body { flex: 1; min-width: 0; }
+    .todo-text { font-size: .92rem; color: #333; }
+    .todo-text.struck { text-decoration: line-through; color: var(--muted); }
+
+    .todo-deadline { font-size: .75rem; margin-top: 3px; display: flex; align-items: center; gap: 5px; }
+    .deadline-ok      { color: #4caf82; }
+    .deadline-warning { color: #e0b84a; }
+    .deadline-danger  { color: #e05c5c; }
+    .deadline-overdue { color: #999; }
+
+    .priority-tag { font-size: .72rem; padding: 3px 10px; border-radius: 20px; font-weight: 500; white-space: nowrap; flex-shrink: 0; }
+    .tag-high   { background: #fde8e8; color: #c0392b; }
+    .tag-medium { background: #fef6e0; color: #a07830; }
+    .tag-low    { background: #eaf7ef; color: #2e7d5e; }
+
+    .del-btn { background: none; border: none; color: #d6c9bc; cursor: pointer; font-size: .88rem; padding: 4px 6px; border-radius: 6px; transition: color .18s, background .18s; }
+    .del-btn:hover { color: #e05c5c; background: #fde8e8; }
+
+    .empty-state { text-align: center; padding: 52px 20px; }
+    .empty-icon { font-size: 2.8rem; margin-bottom: 14px; }
+    .empty-title { font-weight: 500; font-size: 1rem; color: #555; margin-bottom: 6px; }
+    .empty-sub { font-size: .83rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+
+<!-- ── SIDEBAR ── -->
+<aside class="sidebar">
+  <div class="sidebar-logo">Todo<span>List</span></div>
+
+  <div class="nav-section-label">Menu</div>
+  <button class="nav-btn" onclick="window.location.href='home.html'">
+    <span class="nav-icon">🏠</span> Beranda
+  </button>
+  <button class="nav-btn active" id="nav-all" onclick="setSection('all')">
+    <span class="nav-icon">📋</span> Daftar Tugas
+    <span class="nav-badge" id="badge-all">0</span>
+  </button>
+  <button class="nav-btn" id="nav-done" onclick="setSection('done')">
+    <span class="nav-icon">✅</span> Tugas Selesai
+    <span class="nav-badge" id="badge-done">0</span>
+  </button>
+
+  <div class="divider-line"></div>
+  <div class="nav-section-label">Filter Prioritas</div>
+  <button class="nav-btn" onclick="setSideFilter('high')">
+    <span class="priority-dot dot-high"></span> Prioritas Tinggi
+  </button>
+  <button class="nav-btn" onclick="setSideFilter('medium')">
+    <span class="priority-dot dot-med"></span> Prioritas Sedang
+  </button>
+  <button class="nav-btn" onclick="setSideFilter('low')">
+    <span class="priority-dot dot-low"></span> Prioritas Rendah
+  </button>
+
+  <div class="divider-line"></div>
+
+  <!-- Keterangan otomatis -->
+  <div class="legend-box">
+    <div class="legend-title">⚡ Prioritas Otomatis</div>
+    <div class="legend-row"><span class="priority-dot dot-high"></span> ≤ 2 hari → Tinggi</div>
+    <div class="legend-row"><span class="priority-dot dot-med"></span> 3–7 hari → Sedang</div>
+    <div class="legend-row"><span class="priority-dot dot-low"></span> &gt; 7 hari → Rendah</div>
+  </div>
+
+  <div class="sidebar-footer">
+    <div class="user-chip">
+      <div class="avatar">U</div>
+      <div>
+        <div class="user-name">Pengguna</div>
+        <div class="user-role">Anggota aktif</div>
+      </div>
+    </div>
+    <button class="logout-btn" onclick="logout()">🚪 Keluar</button>
+  </div>
+</aside>
+
+<!-- ── MAIN ── -->
+<main class="main">
+  <div class="topbar">
+    <div>
+      <div class="page-title" id="page-title">Daftar Tugas</div>
+      <div class="page-sub" id="page-sub">Kelola dan selesaikan tugasmu hari ini! 🚀</div>
+    </div>
+    <div class="date-chip" id="date-chip"></div>
+  </div>
+
+  <!-- Stat cards -->
+  <div class="stat-row">
+    <div class="stat-card">
+      <div class="stat-icon icon-total">📝</div>
+      <div><div class="stat-num" id="s-total">0</div><div class="stat-lbl">Total Tugas</div></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon icon-done">✅</div>
+      <div><div class="stat-num" id="s-done">0</div><div class="stat-lbl">Selesai</div></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon icon-pending">⏳</div>
+      <div><div class="stat-num" id="s-pending">0</div><div class="stat-lbl">Belum Selesai</div></div>
+    </div>
+  </div>
+
+  <!-- Progress -->
+  <div class="progress-wrap">
+    <div class="progress-top">
+      <span>Progress keseluruhan</span>
+      <span id="pct-label">0%</span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="prog-fill" style="width:0%"></div>
+    </div>
+  </div>
+
+  <!-- Add input -->
+  <div class="add-card" id="add-section">
+    <div class="add-row">
+      <input class="add-input" id="todo-input" placeholder="Apa yang perlu dikerjakan?" oninput="updatePreview()"/>
+      <input class="deadline-input" type="date" id="deadline-input" onchange="updatePreview()"/>
+      <button class="btn-add" onclick="addTodo()">+ Tambah</button>
+    </div>
+    <!-- preview prioritas otomatis -->
+    <div class="priority-preview" id="priority-preview">
+      <span id="preview-icon"></span>
+      <span id="preview-text"></span>
+    </div>
+  </div>
+
+  <!-- List -->
+  <div class="list-card">
+    <div class="list-header">
+      <span class="list-title" id="list-title">Tugas Aktif</span>
+      <span class="count-pill" id="list-count">0</span>
+      <div class="filter-group" id="filter-group">
+        <button class="filter-btn active" onclick="setFilter('all',this)">Semua</button>
+        <button class="filter-btn" onclick="setFilter('high',this)">Tinggi</button>
+        <button class="filter-btn" onclick="setFilter('medium',this)">Sedang</button>
+        <button class="filter-btn" onclick="setFilter('low',this)">Rendah</button>
+      </div>
+      <button class="btn-clear" id="btn-clear" style="display:none" onclick="clearDone()">🗑 Hapus Semua</button>
+    </div>
+    <div id="todo-list"></div>
+  </div>
+</main>
+
+<script>
+  let todos   = JSON.parse(localStorage.getItem('picsal-todos') || '[]');
+  let section = 'all';
+  let filter  = 'all';
+
+  // ── PRIORITY LOGIC ──────────────────────────────────────────────
+  function calcPriority(deadlineStr) {
+    if (!deadlineStr) return 'medium'; // default jika tidak ada deadline
+    const today    = new Date(); today.setHours(0,0,0,0);
+    const deadline = new Date(deadlineStr); deadline.setHours(0,0,0,0);
+    const diff     = Math.ceil((deadline - today) / (1000 * 60 * 60 * 24));
+    if (diff <= 2)  return 'high';
+    if (diff <= 7)  return 'medium';
+    return 'low';
+  }
+
+  function daysLeft(deadlineStr) {
+    if (!deadlineStr) return null;
+    const today    = new Date(); today.setHours(0,0,0,0);
+    const deadline = new Date(deadlineStr); deadline.setHours(0,0,0,0);
+    return Math.ceil((deadline - today) / (1000 * 60 * 60 * 24));
+  }
+
+  function deadlineLabel(deadlineStr, done) {
+    if (!deadlineStr) return '';
+    const diff = daysLeft(deadlineStr);
+    const dateStr = new Date(deadlineStr).toLocaleDateString('id-ID', { day:'numeric', month:'short', year:'numeric' });
+    if (done) return `<span class="deadline-overdue">📅 ${dateStr}</span>`;
+    if (diff < 0)  return `<span class="deadline-danger">⚠️ Lewat deadline! (${dateStr})</span>`;
+    if (diff === 0) return `<span class="deadline-danger">🔥 Deadline hari ini!</span>`;
+    if (diff === 1) return `<span class="deadline-danger">🔥 Besok deadline! (${dateStr})</span>`;
+    if (diff <= 7)  return `<span class="deadline-warning">⏰ ${diff} hari lagi (${dateStr})</span>`;
+    return `<span class="deadline-ok">📅 ${diff} hari lagi (${dateStr})</span>`;
+  }
+
+  // ── PREVIEW saat user pilih tanggal ─────────────────────────────
+  function updatePreview() {
+    const dl  = document.getElementById('deadline-input').value;
+    const inp = document.getElementById('todo-input').value.trim();
+    const prev = document.getElementById('priority-preview');
+    if (!dl || !inp) { prev.className = 'priority-preview'; return; }
+
+    const p    = calcPriority(dl);
+    const diff = daysLeft(dl);
+    const map  = {
+      high:   { cls:'preview-high',   icon:'🔴', text:`Prioritas TINGGI — deadline ${diff < 0 ? 'sudah lewat!' : diff === 0 ? 'hari ini!' : diff + ' hari lagi'}` },
+      medium: { cls:'preview-medium', icon:'🟡', text:`Prioritas SEDANG — deadline ${diff} hari lagi` },
+      low:    { cls:'preview-low',    icon:'🟢', text:`Prioritas RENDAH — deadline ${diff} hari lagi` },
+    };
+    const m = map[p];
+    prev.className = `priority-preview show ${m.cls}`;
+    document.getElementById('preview-icon').textContent = m.icon;
+    document.getElementById('preview-text').textContent = m.text;
+  }
+
+  // ── SAVE / LOAD ──────────────────────────────────────────────────
+  function save() { localStorage.setItem('picsal-todos', JSON.stringify(todos)); }
+
+  function addTodo() {
+    const inp  = document.getElementById('todo-input');
+    const text = inp.value.trim();
+    if (!text) { inp.focus(); return; }
+    const deadline = document.getElementById('deadline-input').value;
+    if (!deadline) { alert('Pilih tanggal deadline terlebih dahulu!'); return; }
+    const priority = calcPriority(deadline);
+    todos.unshift({ id: Date.now().toString(), text, done: false, priority, deadline, created: Date.now() });
+    inp.value = '';
+    document.getElementById('deadline-input').value = '';
+    document.getElementById('priority-preview').className = 'priority-preview';
+    save(); render();
+  }
+
+  function toggle(id) {
+    const t = todos.find(t => t.id === id);
+    if (t) { t.done = !t.done; save(); render(); }
+  }
+
+  function del(id) {
+    if (!confirm('Hapus tugas ini?')) return;
+    todos = todos.filter(t => t.id !== id);
+    save(); render();
+  }
+
+  function clearDone() {
+    if (confirm('Hapus semua tugas selesai?')) {
+      todos = todos.filter(t => !t.done);
+      save(); render();
+    }
+  }
+
+  // ── RENDER ───────────────────────────────────────────────────────
+  function tagClass(p)  { return p === 'high' ? 'tag-high' : p === 'low' ? 'tag-low' : 'tag-medium'; }
+  function tagLabel(p)  { return p === 'high' ? 'Tinggi'   : p === 'low' ? 'Rendah'  : 'Sedang'; }
+  function tagEmoji(p)  { return p === 'high' ? '🔴'       : p === 'low' ? '🟢'      : '🟡'; }
+
+  function render() {
+    // Re-calculate priority tiap render (bisa berubah seiring hari)
+    todos.forEach(t => { if (!t.done && t.deadline) t.priority = calcPriority(t.deadline); });
+    save();
+
+    const active = todos.filter(t => !t.done);
+    const done   = todos.filter(t => t.done);
+
+    document.getElementById('s-total').textContent   = todos.length;
+    document.getElementById('s-done').textContent    = done.length;
+    document.getElementById('s-pending').textContent = active.length;
+    document.getElementById('badge-all').textContent  = active.length;
+    document.getElementById('badge-done').textContent = done.length;
+
+    const pct = todos.length ? Math.round(done.length / todos.length * 100) : 0;
+    document.getElementById('prog-fill').style.width = pct + '%';
+    document.getElementById('pct-label').textContent  = pct + '%';
+
+    let pool = section === 'done' ? done : active;
+    if (filter !== 'all') pool = pool.filter(t => t.priority === filter);
+
+    document.getElementById('list-count').textContent = pool.length;
+    document.getElementById('btn-clear').style.display = (section === 'done' && done.length) ? '' : 'none';
+    document.getElementById('add-section').style.display = section === 'all' ? '' : 'none';
+
+    const el = document.getElementById('todo-list');
+    if (!pool.length) {
+      el.innerHTML = section === 'done'
+        ? `<div class="empty-state"><div class="empty-icon">🎉</div><div class="empty-title">Belum ada tugas selesai</div><div class="empty-sub">Selesaikan tugasmu dan lihat di sini!</div></div>`
+        : `<div class="empty-state"><div class="empty-icon">📭</div><div class="empty-title">Tidak ada tugas aktif</div><div class="empty-sub">Tambahkan tugas beserta deadline di atas!</div></div>`;
+      return;
+    }
+
+    el.innerHTML = pool.map(t => `
+      <div class="todo-item ${t.done ? 'done-item' : ''}">
+        <button class="check-btn ${t.done ? 'checked' : ''}" onclick="toggle('${t.id}')">${t.done ? '✓' : ''}</button>
+        <div class="todo-body">
+          <div class="todo-text ${t.done ? 'struck' : ''}">${t.text}</div>
+          <div class="todo-deadline">${deadlineLabel(t.deadline, t.done)}</div>
+        </div>
+        <span class="priority-tag ${tagClass(t.priority)}">${tagEmoji(t.priority)} ${tagLabel(t.priority)}</span>
+        <button class="del-btn" onclick="del('${t.id}')">🗑</button>
+      </div>`).join('');
+  }
+
+  // ── NAVIGATION ───────────────────────────────────────────────────
+  function setSection(s) {
+    section = s; filter = 'all';
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('nav-' + s).classList.add('active');
+    document.querySelectorAll('.filter-btn').forEach((b,i) => b.classList.toggle('active', i===0));
+    document.getElementById('page-title').textContent = s === 'done' ? 'Tugas Selesai'  : 'Daftar Tugas';
+    document.getElementById('page-sub').textContent   = s === 'done' ? 'Ayo selesaikan tugasmu hari ini! 🚀' : 'Kelola dan selesaikan tugasmu hari ini! 🚀';
+    document.getElementById('list-title').textContent = s === 'done' ? 'Tugas Selesai'  : 'Tugas Aktif';
+    render();
+  }
+
+  function setFilter(f, btn) {
+    filter = f;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    render();
+  }
+
+  function setSideFilter(p) {
+    filter = p;
+    document.querySelectorAll('.filter-btn').forEach(b => {
+      b.classList.toggle('active', b.textContent.toLowerCase().includes(tagLabel(p).toLowerCase()));
+    });
+    render();
+  }
+
+  function logout() {
+    if (confirm('Yakin ingin keluar?')) window.location.href = 'login.html';
+  }
+
+  // Set min date = today
+  const todayStr = new Date().toISOString().split('T')[0];
+  document.getElementById('deadline-input').min = todayStr;
+
+  document.getElementById('date-chip').textContent =
+    new Date().toLocaleDateString('id-ID', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+
+  document.getElementById('todo-input').addEventListener('keypress', e => {
+    if (e.key === 'Enter') addTodo();
+  });
+
+  render();
+</script>
+</body>
+</html>
